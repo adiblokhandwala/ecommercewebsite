@@ -7,16 +7,25 @@ import Trouser from "./components/Trouser";
 import CatBar from "./components/CatBar";
 import Footer from "./components/Footer";
 import Break from "./components/Break";
+import ScrollReveal from "./animations/scroll";
+
+
+
+
 
 export default function Home() {
+
+  
+
   return (
     <>
-      <div className="">
+    
+      <div className="max-w-screen overflow-x-hidden ">
         <Navbar />
         <Searchbar className="m-5" />
         <div className="landout relative">
         <img src="/images/banner.jpg" className="mt-10" alt=""  />
-        <div className=" absolute top-[160px] left-[20px]">
+        <div className="absolute top-[160px] left-[20px]">
           <div className="font-bold font-sans text-7xl text-green-950 p-3">vecchi vestiti da soldi</div>
           <div className="font-mono italic text-3xl px-7">Keeping France fashionable since 1825 </div>
           </div>
@@ -25,17 +34,32 @@ export default function Home() {
           <div className="text-6xl font-mono mx-20 my-10 text-center">Products for you </div>
           <div className="h-[2px] bg-gray-200 mx-24"></div>
 
+          <ScrollReveal>
             <CatBar/>
+          </ScrollReveal>
           <Break />
+
+          <ScrollReveal>
+
           <Row title={"Tailored to impress, Worn to Lead"} category={"shirt"}/>
+          </ScrollReveal>
           <Break />
+
+          <ScrollReveal>
           <Row title={"Move Sharp. Look Sharper"} category={"jeans"}/>
+          </ScrollReveal>
           <Break />
+          <ScrollReveal>
           <Row title={"Where comfort meets cool"} category={"tshirt"}/>
+          </ScrollReveal>
           <Break />
+          <ScrollReveal>
           <Row title={"Step in Style, Walk with Confidence"} category={"shoes"}/>
+          </ScrollReveal>
           <Break />
+          <ScrollReveal>
           <Row title={"Own the Moment. Master the Time"} category={"watch"}/>
+          </ScrollReveal>
           <Break />
           
 

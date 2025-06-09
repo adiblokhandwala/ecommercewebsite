@@ -1,6 +1,41 @@
+"use client"
 import React from 'react'
+import Link from 'next/link'
+import { useLogin } from '@/app/context/logincontext'
+import { useCart } from '@/app/context/cartcontext'
+import { useState } from 'react'
 
-const ProductDesc = ({title,price}) => {
+
+
+const ProductDesc = ({title,price,product_id}) => {
+
+  const {login,setLogin,userid,setUserid} = useLogin()
+  const {cart,setCart} = useCart()
+  const [quantity, setQuantity] = useState(1)
+
+  const handleadd = async () => {
+
+    let res = await fetch("http://localhost:3000/api/cart/add",{method:"POST",headers:{"Content-Type":"application/json"}, body: JSON.stringify({userid,item:product_id,quantity})})
+    res = await res.json()
+    console.log(res)
+    setCart(prev => [...prev,{product_id,quantity}])
+  }
+
+  const addClick = () => {
+    setQuantity(prev=>prev+1)
+  }
+
+  const subtractClick = () => {
+    if(quantity>1){
+
+      setQuantity(prev=>prev-1)
+    }
+    
+  }
+  
+  
+  
+
   return (
     <div className='flex flex-col'>
       <div className="title text-5xl px-10 font-serif "> {title}</div>
@@ -21,9 +56,22 @@ const ProductDesc = ({title,price}) => {
             </div>
         </div>
 
-        <div className="buttons flex flex-col p-10 items-center">
-            <button className='mt-5 mb-5 w-[80%] border bg-black text-white p-3 rounded-3xl text-lg font-bold cursor-pointer hover:bg-gray-900 hover:scale-x-105 hover:opacity-90'>Buy Now</button>
-            <button className='w-[80%] border p-3 rounded-3xl text-lg font-bold cursor-pointer'>Add to Cart</button>
+        <div className="buttons flex flex-col p-10 items-center ">
+
+          <Link href={login?`/buy/${product_id}`:`/login`} className='w-[80%]'>
+          <div className='mt-5 mb-5  border bg-black text-center text-white p-3 rounded-3xl text-lg font-bold cursor-pointer hover:bg-gray-900 hover:scale-x-105 hover:opacity-90'>
+            <button className='cursor-pointer' >Buy Now</button>
+          </div>
+          </Link>
+          <Link href={login?`/cart/${userid}`:`/login`} className='w-[80%] border p-3 rounded-3xl text-lg font-bold cursor-pointer text-center ' >
+            <button onClick={handleadd} className='cursor-pointer w-full' >Add to Cart</button>
+          </Link>
+          <div className='flex gap-6 mt-7 items-center'>
+            <button onClick={subtractClick} className='px-4 py-1 bg-black text-white rounded-2xl font-extrabold text-lg hover:bg-gray-800 cursor-pointer'>-</button>
+          <div className='font-bold text-lg'>Quantity : {quantity}</div>
+            <button onClick={addClick} className='px-4 py-1 bg-black text-white rounded-2xl font-extrabold text-lg hover:bg-gray-800 cursor-pointer'>+</button>
+          
+          </div>
             
         </div>
 

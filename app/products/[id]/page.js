@@ -32,7 +32,7 @@ const page = async ({params}) => {
       </div>
 
 <div className='w-[55vw]'>
-    <ProductDesc title={product.name} price={product.price} />
+    <ProductDesc product_id ={product._id}  title={product.name} price={product.price} />
 </div>
 
       </div>

@@ -1,5 +1,15 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { Poppins } from "next/font/google";
+import { LoginProvider } from "./context/logincontext";
+import { CartProvider } from "./context/cartcontext";
+
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ['100','200','300'],
+  variable: "--font-poppins", // optional for Tailwind
+});
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -20,9 +30,13 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased ${poppins.variable}`}
       >
-        {children}
+        <LoginProvider>
+        <CartProvider>
+        {children} 
+        </CartProvider>
+        </LoginProvider>
       </body>
     </html>
   );

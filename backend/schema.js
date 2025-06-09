@@ -24,3 +24,42 @@ ProductSchema.index({ name: "text", category: "text" , companyname: "text"});
 const Product = mongoose.model("Product",ProductSchema)
 
 export default Product;
+
+
+const UserSchema = new mongoose.Schema({
+    username: String,
+    password: String,
+    email: String,
+    phone: String,
+    address: String
+})
+
+export const User  = mongoose.model("User",UserSchema)
+
+
+const CartSchema = new mongoose.Schema({
+    userid: String,
+    cartitems : [{
+        productid: String,
+        quantity: Number
+    }]
+})
+
+
+export const Cart = mongoose.model("Cart",CartSchema)
+
+
+const OrderSchema = new mongoose.Schema({
+    userid: String,
+    cartitems: [{
+        productid:String,
+        quantity: Number
+    }],
+    amount: Number,
+    status: String,
+    email:String,
+    phone:String,
+    address:String
+
+})
+export const Order = mongoose.model("Orders",OrderSchema)

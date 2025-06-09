@@ -10,7 +10,7 @@ const CatBar = () => {
     
 
   return (
-    <div className="flex mt-5 container  w-screen mx-auto gap-4">
+    <div className="flex mt-5  gap-4 justify-center">
 
       
     <Link href={"/products/category/shirt"}>
