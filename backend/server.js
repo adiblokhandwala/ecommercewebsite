@@ -11,7 +11,8 @@ import bcrypt from "bcryptjs"
 import {User} from "./schema.js"
 import jwt from "jsonwebtoken";
 import cookieParser from "cookie-parser"
-import { Cart,Order } from "./schema.js"
+import { Cart,Order,PendingUser } from "./schema.js"
+import nodemailer from "nodemailer"
 
 
 const SECRET = "randomseed"; 
@@ -34,13 +35,45 @@ app.use(express.json())
 app.use(cookieParser())
 
 
+const sendEmail = (email,msg) => {
+  const mailOptions = {
+  from: `Adib Lokhandwala <${process.env.GMAIL_USER}>`, // Sender address (must be your Gmail)
+  to: email,             // List of receivers
+  subject: 'Verification code! ✔',           // Subject line
+  text: msg, // Plain text body
+  // html: '<b>This is an HTML email sent from a Node.js script.</b>' // HTML body
+};
+console.log("sending mail triggered")
+  console.log('Sending email...');
+transporter.sendMail(mailOptions, (error, info) => {
+  if (error) {
+    console.error('Error sending email: ', error);
+  } else {
+    console.log('Email sent successfully!');
+    console.log('Message ID: ', info.messageId);
+    console.log('Preview URL: ', nodemailer.getTestMessageUrl(info)); // URL to preview the sent email
+  }
+});
+}
+
+
+const transporter = nodemailer.createTransport({
+  service: 'gmail',
+  auth: {
+    user: process.env.GMAIL_USER,       // Your Gmail email address from .env
+    pass: process.env.GMAIL_APP_PASSWORD // The App Password from .env
+  }
+});
+
+
+
 
 // console.log( Product.find({ $text: { $search: "watch" } }))
 
 
 const authenticate = (req, res, next) => {
   const token = req.cookies.token;
-  console.log("token",token)
+  console.log("token is",token)
   
 
   
@@ -48,6 +81,7 @@ const authenticate = (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, SECRET);
+    console.log(decoded)
     req.user = decoded;
     next();
   } catch (err) {
@@ -55,6 +89,23 @@ const authenticate = (req, res, next) => {
   }
 };
 
+
+const authenticatereset = (req, res, next) => {
+  const token = req.cookies.resettoken;
+  console.log("reset token is",token)
+  
+
+  
+  if (!token) return res.status(401).json({ error: "Unauthorized",message:"Unauthorized" });
+
+  try {
+    const decoded = jwt.verify(token, SECRET);
+    req.credentials = decoded;
+    next();
+  } catch (err) {
+    res.status(403).json({ error: "Invalid or expired token" });
+  }
+};
 
 
 app.get('/', (req, res) => {
@@ -391,6 +442,182 @@ app.post("/addorder",async(req,res)=>{
 
 
 
+app.post("/send-verification", async (req, res) => {
+  const { email, phone, username, password,address } = req.body;
+  console.log("request received")
+
+    const isUserExists = await User.findOne({username})
+    if(isUserExists){
+      return res.status(200).json({message:"userexists"})
+    }
+
+    const emailExists = await User.findOne({ email });
+    if (emailExists) {
+      return res.json({ message: 'emailexists' });
+    }
+
+    // Check if phone exists
+    const phoneExists = await User.findOne({ phone });
+    if (phoneExists) {
+      return res.json({ message: 'phoneexists' });
+    }
+    else{
+
+      
+      // Generate 6-digit code
+      const code = Math.floor(100000 + Math.random() * 900000).toString();
+      
+      // Save in PendingUser
+      await PendingUser.create({ email, phone, username, password,address ,verificationCode: code });
+      
+      // Send code via email or SMS (pseudo code)
+      if (email) sendEmail(email, `Your code is: ${code}`);
+      // else sendSMS(phone, `Your code is: ${code}`);
+      
+      res.json({ message: "Verification code sent" });
+    }
+});
+
+
+app.post("/forgot-password", async (req, res) => {
+  const { email } = req.body;
+  console.log("request received for forgot password")
+
+    
+
+    const emailExists = await User.findOne({ email });
+    console.log(email)
+    if (!emailExists) {
+      return res.json({ message: 'noemailexists' });
+    }
+
+    
+    else{
+      
+      // Generate 6-digit code
+      const code = Math.floor(100000 + Math.random() * 900000).toString();
+      console.log(email)
+      
+      // Save in PendingUser
+      await PendingUser.create({ email ,verificationCode: code });
+      
+      // Send code via email or SMS (pseudo code)
+      if (email) sendEmail(email, `Your code is: ${code}`);
+      // else sendSMS(phone, `Your code is: ${code}`);
+      
+      res.json({ message: "Verification code sent" });
+    }
+});
+
+
+app.post("/verify-code", async (req, res) => {
+  const { emailOrPhone, code } = req.body;
+
+
+  const pending = await PendingUser.findOne({
+    $or: [{ email: emailOrPhone }, { phone: emailOrPhone }],
+    verificationCode: code
+  });
+
+  if (!pending) return res.json({ message: "Invalid or expired code" });
+
+  let password =  await bcrypt.hash(pending.password,10)
+
+  // Move to official User collection
+  const user = await User.create({
+    email: pending.email,
+    phone: pending.phone,
+    username: pending.username,
+    password: password, // hash this in production
+    address:pending.address,
+  });
+
+  // Delete from PendingUser
+  await PendingUser.deleteOne({ _id: pending._id });
+
+  res.json({ message: "Signup complete", user });
+});
+
+app.post("/verify-code-fgp", async (req, res) => {
+  const { emailOrPhone, code } = req.body;
+
+
+  const pending = await PendingUser.findOne({
+    $or: [{ email: emailOrPhone }, { phone: emailOrPhone }],
+    verificationCode: code
+  });
+
+  if (!pending) return res.json({ message: "Invalid or expired code" });
+
+  const token = jwt.sign({ email: emailOrPhone }, SECRET, { expiresIn: "10m" });
+
+  res.cookie("resettoken", token, {
+    httpOnly: true,
+    secure: false,         // set to true in production (requires HTTPS)
+    sameSite: "Lax",
+    path:'/',
+    maxAge: 60 * 60 * 1000 // 1 hour
+  });
+
+
+  // Delete from PendingUser
+  await PendingUser.deleteMany({ email: pending.email });
+
+  res.json({ message: "verified" });
+});
+
+
+app.get("/fgp-mail",authenticatereset,(req,res)=>{
+    // res.json({hi:"hello"})
+  res.json({message:"verified",email:req.credentials.email})
+})
+
+
+app.post("/change-password",async(req,res)=>{
+  try{
+
+    let {email,password} = req.body
+    const hashedPassword = await bcrypt.hash(password,10)
+    const updatedUser = await User.findOneAndUpdate(
+      {email:email},
+      {$set:{password:hashedPassword}},
+      {new:true}
+    ) 
+    if (!updatedUser) {
+      // This is an edge case, but good to handle. It means the email in a valid token
+      // doesn't correspond to any user in the DB (e.g., user was deleted).
+      return res.status(404).json({ message: "User not found" });
+    }
+    
+    res.clearCookie('resettoken', {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'Lax',
+      path: '/'
+    });
+    
+    res.status(200).json({ message: "Password has been changed successfully." });
+  }catch(error){
+    console.error("Error in /change-password-secure:", error);
+    res.status(500).json({ message: "An internal server error occurred." });
+  }
+  })
+
+
+app.get("/send-email",async (req,res) => {
+  console.log("sending mail triggered")
+  console.log('Sending email...');
+transporter.sendMail(mailOptions, (error, info) => {
+  if (error) {
+    console.error('Error sending email: ', error);
+  } else {
+    console.log('Email sent successfully!');
+    console.log('Message ID: ', info.messageId);
+    console.log('Preview URL: ', nodemailer.getTestMessageUrl(info)); // URL to preview the sent email
+  }
+});
+})
+  
 
 app.listen(port, () => {
   console.log(`Example app listening on port ${port}`)
