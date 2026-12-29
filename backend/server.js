@@ -16,9 +16,14 @@ import nodemailer from "nodemailer"
 import { redis,invalidateProducts } from "./cache.js"
 
 
-const SECRET = "randomseed";
-
 dotenv.config()
+
+// Signs the login cookies. Whoever knows it can log in as any user, so it lives in .env, not in the code
+const SECRET = process.env.JWT_SECRET;
+if (!SECRET) {
+  console.error("JWT_SECRET is missing. Add it to backend/.env");
+  process.exit(1);
+}
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 

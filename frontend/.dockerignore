@@ -1,0 +1,8 @@
+# Not copied into the image.
+# node_modules matters most: Windows packages would overwrite the Linux ones and can break the website
+node_modules
+.next
+.git
+app.zip
+
+# .env and .env.local are NOT listed on purpose: Next.js needs them inside the image
