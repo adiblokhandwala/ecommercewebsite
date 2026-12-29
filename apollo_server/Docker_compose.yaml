@@ -1,0 +1,13 @@
+services:
+  apollo:
+    build: .
+    ports:
+      - "4000:4000"
+    environment:
+      MONGO_URI: mongodb://mongodb:27017/prod_test
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    external: true

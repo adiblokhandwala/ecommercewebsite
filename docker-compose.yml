@@ -1,0 +1,132 @@
+services:
+
+  cfg1:                                   
+    image: mongo:8.0                       
+    container_name: cfg1                    
+    command: mongod --configsvr --replSet cfgRS --port 27019 --bind_ip_all --wiredTigerCacheSizeGB 0.25
+    volumes:
+      - cfg1_data:/data/configdb            
+  
+  cfg2:
+    image: mongo:8.0
+    container_name: cfg2
+    command: mongod --configsvr --replSet cfgRS --port 27019 --bind_ip_all --wiredTigerCacheSizeGB 0.25
+    volumes: [cfg2_data:/data/configdb, ./scripts:/scripts]
+
+  cfg3:
+    image: mongo:8.0
+    container_name: cfg3
+    command: mongod --configsvr --replSet cfgRS --port 27019 --bind_ip_all --wiredTigerCacheSizeGB 0.25
+    volumes: [cfg3_data:/data/configdb, ./scripts:/scripts]
+
+  # ---------- SHARD 1 REPLICA SET ----------
+  shard1a:
+    image: mongo:8.0
+    container_name: shard1a
+    command: mongod --shardsvr --replSet shard1RS --port 27018 --bind_ip_all --wiredTigerCacheSizeGB 0.25
+    volumes: [shard1a_data:/data/db, ./scripts:/scripts]   
+
+
+  shard1b:
+    image: mongo:8.0
+    container_name: shard1b
+    command: mongod --shardsvr --replSet shard1RS --port 27018 --bind_ip_all --wiredTigerCacheSizeGB 0.25
+    volumes: [shard1b_data:/data/db, ./scripts:/scripts]
+
+  shard1c:
+    image: mongo:8.0
+    container_name: shard1c
+    command: mongod --shardsvr --replSet shard1RS --port 27018 --bind_ip_all --wiredTigerCacheSizeGB 0.25
+    volumes: [shard1c_data:/data/db, ./scripts:/scripts]
+
+
+  # ---------- SHARD 2 REPLICA SET ----------
+  shard2a:
+    image: mongo:8.0
+    container_name: shard2a
+    command: mongod --shardsvr --replSet shard2RS --port 27018 --bind_ip_all --wiredTigerCacheSizeGB 0.25
+    volumes: [shard2a_data:/data/db, ./scripts:/scripts]
+
+  shard2b:
+    image: mongo:8.0
+    container_name: shard2b
+    command: mongod --shardsvr --replSet shard2RS --port 27018 --bind_ip_all --wiredTigerCacheSizeGB 0.25
+    volumes: [shard2b_data:/data/db, ./scripts:/scripts]
+  
+  shard2c:
+    image: mongo:8.0
+    container_name: shard2c
+    command: mongod --shardsvr --replSet shard2RS --port 27018 --bind_ip_all --wiredTigerCacheSizeGB 0.25
+    volumes: [shard2c_data:/data/db, ./scripts:/scripts]
+
+    
+  mongos:
+    image: mongo:8.0
+    container_name: mongos
+    command: mongos --configdb cfgRS/cfg1:27019,cfg2:27019,cfg3:27019 --port 27017 --bind_ip_all
+    networks: [app-network,default]
+    ports:
+      - "27020:27017"                      
+    depends_on: [cfg1, cfg2, cfg3]          
+    volumes: [./scripts:/scripts]           
+
+  # mongodb:
+  #   image: mongo:8.0
+  #   ports:
+  #     - "27018:27017"
+  #   volumes:
+  #     - mongodb_data:/data/db
+  #   networks:
+  #     - app-network
+
+  backend:
+    build: ./backend
+    ports:
+      - "3001"
+    depends_on:
+      - mongos
+      - redis
+    networks:
+      - app-network
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+    networks:
+      - app-network
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "3001:3001"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - backend
+    networks:
+      - app-network
+  
+  redis:
+    image: redis:7-alpine
+    container_name: redis
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    networks:
+      - app-network
+
+networks:
+  app-network:
+    name: app-network
+
+volumes:
+  cfg1_data:
+  cfg2_data:
+  cfg3_data:
+  shard1a_data:
+  shard1b_data:
+  shard1c_data:
+  shard2a_data:
+  shard2b_data:
+  shard2c_data:
